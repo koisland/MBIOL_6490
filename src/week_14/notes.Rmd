@@ -1,0 +1,130 @@
+# PCA and survival statistics
+
+## Principal Component Analysis
+PCA is useful for:
+
+* Finding major patterns in data
+* Describing patterns using fewer variables
+
+How?
+
+* Each PC is a linear combination of original variables.
+* PC1: Direction of greatest variation
+* PC2: Direction of 2nd greatest variation
+* ...
+* PCN: Direction of Nth greatest variation
+* PC1 + PC2 + ... + PCN = 100% of variance
+
+Scree plots
+
+* Visualize how much variance each PC explains
+* The "elbow" is point at which more clusters has little effect on variance
+* Use to exclude lowest-variance PCs. Dimensionality reduction
+
+Loadings
+
+* Contribution of each original variable to PCs
+* With:
+    * sign: direction of relationship 
+    * number: magnitude of relationship
+* ...
+
+Biplots
+
+* May observe N patterns or cluster
+* Patterns in data suggest N patterns of variation
+
+Method
+
+1. Standardize scale of data
+    * z-score scaling
+    * with `scale(x)`
+2. Calculate covariance matrix
+    * pairwise covariance
+    * with `cov(x)`
+3. Compute eigenvalues and eigenvectors
+4. Explore data: Plot top PCs and consider biological interpretations
+
+All-in-one method
+
+```r
+pca <- prcomp(x, center=TRUE, scale=TRUE)
+```
+
+* Using numeric data where rows are observations and columns are variables.
+
+To get the explained variance:
+```r
+summmary(pca)
+```
+
+## Survival analysis
+Time to event analysis
+
+* Based on time and binary outcome
+* Often interested in comparison of treatments 
+* Follows exponential distribution
+
+Why different?
+
+* Non-parametric
+* Censoring so not every individual can be followed
+
+Transform baseline. From start of event.
+
+Cannot measure everyone. Dropouts
+
+* At end of study, don't drop individual. Will bias data to seem like people die earlier.
+* Censor. Different end state.
+    * Often reported as "All cause death". Died during study.
+
+Kaplan-Meier (KM) statistics
+
+* Probability remain event-free
+* Originally intended for survival of electric components
+* Process
+    1. Sort individuals by days survived
+    2. Calculate survival fraction and # at risk of death
+        * Missing count for survival fraction but the # at risk of death drops
+    3. Plot y (survival fraction drop) and x is the full days
+    4. At 50% survival probability, can get median survival from curve.
+
+```r
+library(survival)
+library(survminer)
+
+# Fit survival data to KM curve
+# ~1 means no comparison made
+fit <- survfit(
+    Surv(Days, Censor) ~ 1,
+    data = KM_basic
+)
+# Survival probabilities
+summary(fit)
+```
+
+Plotting
+```r
+ggsurvplot(fit, conf.int=FALSE)
+```
+
+Comparing based on another variable
+```r
+# ~Drug means comparison to Drug
+fitAB <- survfit(
+    Surv(Days, Censor) ~ Drug,
+    data = KM_basic
+)
+ggsurvplot(fitAB, conf.int=FALSE)
+```
+
+To see significance, use log rank test. With R:
+```r
+# Get p-value. H0: Curves are due to random chance
+survdiff(Surv(Days, Censor) ~ Drug, data = DrugAB)
+```
+
+If no censored data, can just use a non-parametric test.
+
+* Just use `wilcox.test`.
+ 
